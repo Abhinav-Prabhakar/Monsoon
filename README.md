@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="assets/favicon.svg" width="54" height="54" alt="Monsoon mark" />
+<img src="docs/assets/favicon.svg" width="54" height="54" alt="Monsoon mark" />
 
 <h1>Monsoon</h1>
 
@@ -19,7 +19,7 @@
 </p>
 
 <a href="https://abhinav-prabhakar.github.io/Monsoon/">
-  <img src="assets/readme/hero.jpg" alt="Monsoon observatory: two cyclone systems over the Bay of Bengal and Arabian Sea, cloud banks across the Himalaya, and amber flood rivers across India" width="100%" />
+  <img src="docs/assets/readme/hero.jpg" alt="Monsoon observatory: two cyclone systems over the Bay of Bengal and Arabian Sea, cloud banks across the Himalaya, and amber flood rivers across India" width="100%" />
 </a>
 
 </div>
@@ -37,10 +37,10 @@
 <table>
   <tr>
     <td width="64%" valign="top">
-      <img src="assets/readme/floods.jpg" alt="The Ganges flood corridor zoomed in, amber river network and severe flood belt readout" />
+      <img src="docs/assets/readme/floods.jpg" alt="The Ganges flood corridor zoomed in, amber river network and severe flood belt readout" />
     </td>
     <td width="36%" valign="top">
-      <img src="assets/readme/mobile.jpg" alt="Monsoon on a phone: national view, cyclone tags, and the three-button layer bar" />
+      <img src="docs/assets/readme/mobile.jpg" alt="Monsoon on a phone: national view, cyclone tags, and the three-button layer bar" />
     </td>
   </tr>
   <tr>
@@ -77,6 +77,7 @@
 ## Run it
 
 ```sh
+cd docs
 python3 -m http.server 4173
 ```
 
@@ -97,7 +98,7 @@ No install, no build, no bundler. Fonts and MapLibre are vendored; only basemap 
 
 ## Data and credits
 
-- Basemap: [OpenFreeMap](https://openfreemap.org/) (OpenStreetMap), restyled in `data/style.json`.
+- Basemap: [OpenFreeMap](https://openfreemap.org/) (OpenStreetMap), restyled in `docs/data/style.json`.
 - Boundaries, rivers and labels: [Natural Earth](https://www.naturalearthdata.com/).
 - Cyclone tracks and flood corridors are curated geometry for this observatory — not a live forecast.
 - Type: Instrument Serif, Space Grotesk, IBM Plex Mono (self-hosted).
