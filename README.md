@@ -34,20 +34,17 @@
 
 </div>
 
-<table>
-  <tr>
-    <td width="64%" valign="top">
-      <img src="docs/assets/readme/floods.jpg" alt="The Ganges flood corridor zoomed in, amber river network and severe flood belt readout" />
-    </td>
-    <td width="36%" valign="top">
-      <img src="docs/assets/readme/mobile.jpg" alt="Monsoon on a phone: national view, cyclone tags, and the three-button layer bar" />
-    </td>
-  </tr>
-  <tr>
-    <td valign="top"><sub><b>Flood country.</b> Click any belt to fly to it. The Ganges corridor, the Kosi belt and the Bengal delta read in amber over real terrain.</sub></td>
-    <td valign="top"><sub><b>Pocket observatory.</b> The rail becomes a three-button bar, the map keeps its margins, and the readout stays clear of the notch.</sub></td>
-  </tr>
-</table>
+<img src="docs/assets/readme/floods.jpg" alt="The Ganges flood corridor zoomed in, amber river network and severe flood belt readout" width="100%" />
+
+<div align="center"><sub><b>Flood country.</b> Click any belt to fly to it. The Ganges corridor, the Kosi belt and the Bengal delta read in amber over real terrain.</sub></div>
+
+<br />
+
+<div align="center">
+  <img src="docs/assets/readme/mobile.jpg" alt="Monsoon on a phone: national view, cyclone tags, and the three-button layer bar" width="300" />
+  <br />
+  <sub><b>Pocket observatory.</b> The rail becomes a three-button bar, the map keeps its margins, and the readout stays clear of the notch.</sub>
+</div>
 
 <br />
 
