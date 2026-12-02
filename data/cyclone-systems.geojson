@@ -1,0 +1,1 @@
+{"type":"FeatureCollection","features":[{"type":"Feature","properties":{"id":"02","name":"BAY SYSTEM 02","lon":88.35,"lat":16.3},"geometry":{"type":"Point","coordinates":[88.35,16.3]}},{"type":"Feature","properties":{"id":"01","name":"ARABIAN SYSTEM 01","lon":66.1,"lat":14},"geometry":{"type":"Point","coordinates":[66.1,14]}}]}

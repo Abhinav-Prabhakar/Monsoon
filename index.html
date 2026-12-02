@@ -1,0 +1,309 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="color-scheme" content="dark" />
+  <title>Monsoon — India Weather Observatory</title>
+  <meta name="description" content="A live, zoomable weather observatory for India: cyclones, cloud banks and flood-prone country." />
+  <link rel="icon" href="./assets/favicon.svg" type="image/svg+xml" />
+  <link rel="preload" href="./assets/fonts/instrument-serif.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="./assets/fonts/instrument-serif-italic.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="./assets/fonts/space-grotesk.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="./assets/fonts/plex-mono-400.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="stylesheet" href="./vendor/maplibre-gl.css" />
+  <link rel="stylesheet" href="./css/style.css" />
+</head>
+<body>
+  <main class="stage" id="stage">
+    <div class="map-shell">
+      <div id="map" class="map" role="application" aria-label="Interactive weather map of India"></div>
+      <div class="map-wash" aria-hidden="true"></div>
+    </div>
+
+    <svg id="weather-fx" class="weather-fx" preserveAspectRatio="none" aria-hidden="true">
+      <defs>
+        <radialGradient id="cloud-puff" cx="0.5" cy="0.5" r="0.5">
+          <stop offset="0" stop-color="#e9f8f4" stop-opacity="0.62" />
+          <stop offset="0.42" stop-color="#d8f2ed" stop-opacity="0.5" />
+          <stop offset="0.72" stop-color="#b3e6e0" stop-opacity="0.24" />
+          <stop offset="1" stop-color="#8fd0cb" stop-opacity="0" />
+        </radialGradient>
+        <radialGradient id="cloud-puff-bright" cx="0.46" cy="0.42" r="0.55">
+          <stop offset="0" stop-color="#f8fffd" stop-opacity="0.8" />
+          <stop offset="0.4" stop-color="#e9fcf7" stop-opacity="0.6" />
+          <stop offset="0.74" stop-color="#c2ece7" stop-opacity="0.22" />
+          <stop offset="1" stop-color="#9edbd5" stop-opacity="0" />
+        </radialGradient>
+        <radialGradient id="cloud-puff-warm" cx="0.55" cy="0.5" r="0.5">
+          <stop offset="0" stop-color="#f4e4d0" stop-opacity="0.26" />
+          <stop offset="0.45" stop-color="#dcc5a8" stop-opacity="0.1" />
+          <stop offset="1" stop-color="#b9a58c" stop-opacity="0" />
+        </radialGradient>
+        <radialGradient id="storm-eye" cx="0.5" cy="0.5" r="0.5">
+          <stop offset="0" stop-color="#071920" stop-opacity="0.98" />
+          <stop offset="0.65" stop-color="#0a2129" stop-opacity="0.94" />
+          <stop offset="1" stop-color="#1b4a51" stop-opacity="0.35" />
+        </radialGradient>
+        <radialGradient id="flood-marker-glow" cx="0.5" cy="0.5" r="0.5">
+          <stop offset="0" stop-color="#f6c583" stop-opacity="0.42" />
+          <stop offset="0.55" stop-color="#e8ac6b" stop-opacity="0.14" />
+          <stop offset="1" stop-color="#d49355" stop-opacity="0" />
+        </radialGradient>
+
+        <filter id="band-soften" x="-40%" y="-40%" width="180%" height="180%">
+          <feGaussianBlur stdDeviation="3.2" />
+        </filter>
+        <filter id="weather-glow" x="-60%" y="-60%" width="220%" height="220%">
+          <feGaussianBlur stdDeviation="4.5" />
+        </filter>
+        <filter id="rain-soften" x="-30%" y="-30%" width="160%" height="160%">
+          <feGaussianBlur stdDeviation="0.5" />
+        </filter>
+        <filter id="cloud-warp" x="-50%" y="-50%" width="200%" height="200%" color-interpolation-filters="sRGB">
+          <feTurbulence type="fractalNoise" baseFrequency="0.009 0.013" numOctaves="4" seed="11" result="noise" />
+          <feDisplacementMap in="SourceGraphic" in2="noise" scale="24" xChannelSelector="R" yChannelSelector="G" result="warped" />
+          <feGaussianBlur in="warped" stdDeviation="2.2" result="soft" />
+          <feTurbulence type="fractalNoise" baseFrequency="0.017 0.021" numOctaves="3" seed="23" result="grain" />
+          <feColorMatrix in="grain" type="luminanceToAlpha" result="grainAlpha" />
+          <feComponentTransfer in="grainAlpha" result="grainClipped">
+            <feFuncA type="linear" slope="1.4" intercept="0.4" />
+          </feComponentTransfer>
+          <feComposite in="soft" in2="grainClipped" operator="in" />
+        </filter>
+        <filter id="storm-warp" x="-35%" y="-35%" width="170%" height="170%" color-interpolation-filters="sRGB">
+          <feTurbulence type="fractalNoise" baseFrequency="0.014 0.019" numOctaves="3" seed="7" result="noise" />
+          <feDisplacementMap in="SourceGraphic" in2="noise" scale="8" xChannelSelector="R" yChannelSelector="G" result="warped" />
+          <feGaussianBlur in="warped" stdDeviation="0.9" result="soft" />
+          <feTurbulence type="fractalNoise" baseFrequency="0.02 0.026" numOctaves="2" seed="31" result="grain" />
+          <feColorMatrix in="grain" type="luminanceToAlpha" result="grainAlpha" />
+          <feComponentTransfer in="grainAlpha" result="grainClipped">
+            <feFuncA type="linear" slope="0.9" intercept="0.62" />
+          </feComponentTransfer>
+          <feComposite in="soft" in2="grainClipped" operator="in" />
+        </filter>
+      </defs>
+
+      <g id="flood-marker-layer"></g>
+      <g id="cloud-layer"></g>
+      <g id="rain-layer"></g>
+      <g id="cyclone-layer"></g>
+    </svg>
+
+    <div class="weather-tags" id="weather-tags" aria-hidden="true"></div>
+
+    <div class="atmosphere" aria-hidden="true">
+      <div class="aura aura-teal"></div>
+      <div class="aura aura-amber"></div>
+    </div>
+
+    <div class="grain" aria-hidden="true"></div>
+    <div class="vignette" aria-hidden="true"></div>
+    <div class="pointer-glow" id="pointer-glow" aria-hidden="true"></div>
+
+    <div class="frame" aria-hidden="true">
+      <span class="corner corner-tl"></span>
+      <span class="corner corner-tr"></span>
+      <span class="corner corner-bl"></span>
+      <span class="corner corner-br"></span>
+      <span class="edge-tick tick-l1"></span>
+      <span class="edge-tick tick-l2"></span>
+      <span class="edge-tick tick-r1"></span>
+      <span class="edge-tick tick-r2"></span>
+    </div>
+
+    <header class="hud hud-top">
+      <div class="brand">
+        <svg class="brand-mark" viewBox="0 0 40 40" aria-hidden="true">
+          <g class="mark-rays">
+            <path d="M20 2V14M20 26V38M2 20H14M26 20H38M7.3 7.3l8.5 8.5M24.2 24.2l8.5 8.5M32.7 7.3l-8.5 8.5M15.8 24.2l-8.5 8.5" />
+          </g>
+          <circle cx="20" cy="20" r="2.1" class="mark-core" />
+        </svg>
+        <div class="brand-type">
+          <h1>Monsoon</h1>
+          <p>India · Weather Observatory</p>
+        </div>
+      </div>
+
+      <div class="bulletin" aria-hidden="true">
+        <span class="bulletin-label"><i></i> Active watch</span>
+        <span class="bulletin-text">Bay system tracking north-west</span>
+        <span class="bulletin-rule"></span>
+        <span class="bulletin-text dim">landfall window 36 h</span>
+      </div>
+
+      <div class="status">
+        <div class="status-live">
+          <span class="live-dot"><i></i></span>
+          <span class="live-label">Live</span>
+          <span class="status-rule"></span>
+          <span class="clock" id="clock">00:00:00</span>
+          <span class="clock-zone">IST</span>
+        </div>
+        <div class="status-date" id="date">—</div>
+      </div>
+    </header>
+
+    <button class="mobile-reset" id="reset-view-mobile" type="button" aria-label="Fit India on screen">
+      <svg viewBox="0 0 20 20" aria-hidden="true">
+        <path d="M7 3H3v4M13 3h4v4M17 13v4h-4M7 17H3v-4" />
+        <circle cx="10" cy="10" r="2.2" />
+      </svg>
+    </button>
+
+    <div class="hud hud-left" aria-hidden="true">
+      <span class="vert-label" id="cursor-lat">21.15° N</span>
+      <span class="vert-rule"></span>
+      <span class="vert-label" id="cursor-lon">78.60° E</span>
+    </div>
+
+    <aside class="layer-rail" aria-label="Weather overlays and map controls">
+      <div class="rail-head" aria-hidden="true">
+        <span class="rail-title">Layers</span>
+        <span class="rail-line"></span>
+        <span class="rail-count">03</span>
+      </div>
+
+      <button class="layer is-on" type="button" data-layer="cyclones" aria-pressed="true">
+        <span class="layer-icon icon-cyclone" aria-hidden="true">
+          <svg viewBox="0 0 24 24">
+            <path class="spiral" d="M12 12c0-1.7 1.3-3 3-3 2.8 0 5 2.2 5 5 0 4.4-3.6 8-8 8-5.5 0-10-4.5-10-10C2 6.4 6.5 2 12 2" />
+            <circle cx="12" cy="12" r="1.15" />
+          </svg>
+        </span>
+        <span class="layer-text">
+          <span class="layer-name">Cyclones</span>
+          <span class="layer-data"><b>02</b> active</span>
+        </span>
+        <span class="layer-state" aria-hidden="true"></span>
+      </button>
+
+      <button class="layer is-on" type="button" data-layer="clouds" aria-pressed="true">
+        <span class="layer-icon icon-cloud" aria-hidden="true">
+          <svg viewBox="0 0 24 24">
+            <path class="cloud-shape" d="M6.8 16.2h10a3.4 3.4 0 0 0 .4-6.78A5 5 0 0 0 7.3 8.6a3.85 3.85 0 0 0-.5 7.6Z" />
+            <path class="cloud-rain" d="M8.5 19.2 7.8 21M12.5 19.2l-.7 1.8M16.5 19.2l-.7 1.8" />
+          </svg>
+        </span>
+        <span class="layer-text">
+          <span class="layer-name">Cloud</span>
+          <span class="layer-data"><b>03</b> banks</span>
+        </span>
+        <span class="layer-state" aria-hidden="true"></span>
+      </button>
+
+      <button class="layer is-on" type="button" data-layer="floods" aria-pressed="true">
+        <span class="layer-icon icon-flood" aria-hidden="true">
+          <svg viewBox="0 0 24 24">
+            <path class="drop" d="M12 3.2c3.4 3.9 5.4 6.8 5.4 9.5a5.4 5.4 0 0 1-10.8 0c0-2.7 2-5.6 5.4-9.5Z" />
+            <path class="water-line" d="M8.1 13.2c1.3-1 2.6-1 3.9 0s2.6 1 3.9 0" />
+            <path class="water-line line-2" d="M8.1 16.1c1.3-1 2.6-1 3.9 0s2.6 1 3.9 0" />
+          </svg>
+        </span>
+        <span class="layer-text">
+          <span class="layer-name">Floods</span>
+          <span class="layer-data"><b>33</b> zones</span>
+        </span>
+        <span class="layer-state" aria-hidden="true"></span>
+      </button>
+
+      <div class="rail-divider" aria-hidden="true"><i></i></div>
+
+      <div class="rail-tools">
+        <button class="tool" id="zoom-in" type="button" aria-label="Zoom in">
+          <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 4v12M4 10h12" /></svg>
+        </button>
+        <button class="tool" id="zoom-out" type="button" aria-label="Zoom out">
+          <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h12" /></svg>
+        </button>
+        <button class="tool tool-reset" id="reset-view" type="button" aria-label="Fit India on screen">
+          <svg viewBox="0 0 20 20" aria-hidden="true">
+            <path d="M7 3H3v4M13 3h4v4M17 13v4h-4M7 17H3v-4" />
+            <circle cx="10" cy="10" r="2.2" />
+          </svg>
+        </button>
+      </div>
+    </aside>
+
+    <div class="legend" aria-hidden="true">
+      <span class="legend-title">Risk</span>
+      <span class="legend-item"><i class="swatch swatch-flood"></i>Flood belt</span>
+      <span class="legend-item"><i class="swatch swatch-surge"></i>Surge coast</span>
+      <span class="legend-item"><i class="swatch swatch-cyclone"></i>Active system</span>
+    </div>
+
+    <footer class="hud hud-bottom">
+      <div class="readout" id="readout" data-kind="idle">
+        <span class="readout-cross" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2" /><path d="M12 1v6M12 17v6M1 12h6M17 12h6" /></svg>
+        </span>
+        <span class="readout-main">
+          <span class="readout-row">
+            <span class="readout-name" id="readout-name">India</span>
+            <span class="readout-tag" id="readout-tag">Observatory</span>
+          </span>
+          <span class="readout-coords">
+            <span id="readout-lat">21.15° N</span>
+            <span class="coord-sep">/</span>
+            <span id="readout-lon">78.60° E</span>
+          </span>
+        </span>
+      </div>
+
+      <div class="hint" id="hint" aria-hidden="true">
+        <span class="hint-line"></span>
+        <span class="hint-text">Scroll to zoom · Drag to pan · Click a risk zone</span>
+      </div>
+
+      <div class="instrument">
+        <div class="instrument-main">
+          <div class="scale">
+            <div class="instrument-meta">
+              <span><b id="zoom-level">4.12</b> Z</span>
+              <span class="inst-sep"></span>
+              <span id="bearing-readout">000°</span>
+            </div>
+            <div class="scale-bar" id="scale-bar" aria-hidden="true">
+              <i></i><i></i><i></i><i></i><i></i>
+            </div>
+            <span class="scale-value" id="scale-value">500 KM</span>
+          </div>
+
+          <button class="compass" id="compass" type="button" aria-label="Reset map north">
+            <svg viewBox="0 0 120 120" aria-hidden="true">
+              <circle class="compass-halo" cx="60" cy="60" r="51" />
+              <g id="compass-rotor">
+                <g class="compass-ticks">
+                  <circle cx="60" cy="60" r="44" stroke-dasharray="1 6.2" />
+                </g>
+                <path d="M60 13v5M60 102v5M13 60h5M102 60h5" class="compass-cross" />
+                <path class="compass-needle-b" d="M60 26 65 60 60 94 55 60Z" />
+                <path class="compass-needle-a" d="M60 26 65 60H55Z" />
+                <circle class="compass-pin" cx="60" cy="60" r="2.4" />
+                <text class="compass-n" x="60" y="8.5">N</text>
+              </g>
+            </svg>
+          </button>
+        </div>
+      </div>
+    </footer>
+
+    <div class="credit">© OpenFreeMap · OpenStreetMap · Natural Earth</div>
+
+    <div class="loader" id="loader" aria-live="polite">
+      <div class="loader-inner">
+        <span class="loader-label">Calibrating orbit</span>
+        <span class="loader-rule"><i></i></span>
+      </div>
+    </div>
+
+    <div class="reveal-wash" aria-hidden="true"></div>
+  </main>
+
+  <noscript><p class="noscript">This observatory needs JavaScript to draw its map.</p></noscript>
+  <script src="./vendor/maplibre-gl.js"></script>
+  <script src="./js/app.js"></script>
+  <script src="./js/weather.js"></script>
+</body>
+</html>
